@@ -1,10 +1,10 @@
 import database
 import importlib
-import database
+from datetime import datetime
 
 
 
-def test_save_get_list_and_delete_order(tmp_path, monkeypatch):
+def test_save_get_list_and_delete_order(tmp_path, monkeypatch, capsys):
     test_db = tmp_path / "test_restaurant.db"
     monkeypatch.setattr(database, "DATABASE_PATH", test_db)
 
@@ -22,13 +22,18 @@ def test_save_get_list_and_delete_order(tmp_path, monkeypatch):
         database.MENU["pizza"] * 2 + database.MENU["hamburger"]
     )
 
-    orders = database.list_orders()
-    assert len(orders) == 1
-    assert orders[0]["id"] == order_id
+    database.list_orders()
+    output = capsys.readouterr().out
+
+    assert f"#{order_id} |" in output
+    assert saved_order["created_at"] in output
+    assert f"Végösszeg: {saved_order['total']} Ft" in output
 
     assert database.delete_order(order_id) is True
     assert database.get_order(order_id) is None
-    assert database.list_orders() == []
+    database.list_orders()
+    output = capsys.readouterr().out
+    assert "Még nincs elmentett rendelés." in output
 
 def test_database_uses_path_from_environment(tmp_path, monkeypatch):
 

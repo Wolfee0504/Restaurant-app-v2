@@ -1,4 +1,3 @@
-
 import sqlite3
 import os
 from datetime import datetime
@@ -60,11 +59,11 @@ def save_order(order: dict) -> int | None:
 
     return order_id
 
-def list_orders() -> list[dict]:
+def list_orders() -> None:
     with sqlite3.connect(DATABASE_PATH) as connection:
         connection.row_factory = sqlite3.Row
 
-        rows = connection.execute("""
+        orders = connection.execute("""
             SELECT
                 orders.id,
                 orders.created_at,
@@ -78,8 +77,17 @@ def list_orders() -> list[dict]:
             ORDER BY orders.id DESC
         """).fetchall()
 
-    
-    return [dict(row) for row in rows]
+        if not orders:            
+            print("Még nincs elmentett rendelés.")
+            return
+
+        for order in orders:
+            print(
+                f"#{order['id']} |"
+                f"{order['created_at']} |"
+                f"  Végösszeg: {order['total']} Ft"
+                )
+  
 
 
 def get_order(order_id: int) -> dict | None:
@@ -138,3 +146,53 @@ def delete_order(order_id: int) -> bool:
 
     return True
 
+def add_items_to_order(order_id: int, new_items: dict) -> bool:
+    """Add items to an existing order, increasing quantities when needed."""
+    if not new_items:
+        return False
+
+    with sqlite3.connect(DATABASE_PATH) as connection:
+        order = connection.execute(
+            "SELECT id FROM orders WHERE id = ?",
+            (order_id,),
+        ).fetchone()
+
+        if order is None:
+            return False
+
+        for item_name, new_quantity in new_items.items():
+            existing_item = connection.execute(
+                """
+                SELECT id, quantity
+                FROM order_items
+                WHERE order_id = ? AND item_name = ?
+                """,
+                (order_id, item_name),
+            ).fetchone()
+
+            if existing_item is not None:
+                item_row_id, current_quantity = existing_item
+                connection.execute(
+                    """
+                    UPDATE order_items
+                    SET quantity = ?
+                    WHERE id = ?
+                    """,
+                    (current_quantity + new_quantity, item_row_id),
+                )
+                print(
+                    f"#{order_id} | "
+                    f"{item_name} | "
+                    f"{current_quantity+new_quantity} Ft"
+                        )
+            else:
+                connection.execute(
+                    """
+                    INSERT INTO order_items
+                        (order_id, item_name, quantity, unit_price)
+                    VALUES (?, ?, ?, ?)
+                    """,
+                    (order_id, item_name, new_quantity, MENU[item_name]),
+                )
+
+    return True
