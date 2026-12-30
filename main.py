@@ -1,7 +1,7 @@
 
 from menu import MENU
 from orders import take_order, calculate_total
-from database import save_order, list_orders, initialize_database, get_order, delete_order
+from database import save_order, list_orders, initialize_database, get_order, delete_order, add_items_to_order
 
 
 
@@ -10,7 +10,7 @@ def display_menu():
     for étel, ár in MENU.items():
         print(f"{étel}: {ár} Ft")
 
-""" Nem tudom kell-e ez még...csak a teszt miatt hagytam benne"""
+""" Nem tudom kell-e ez még... test miatt megtartom"""
 def display_order_summary(order, total):
     if total == 0:
         print("Nem rendeltél semmit.")
@@ -100,6 +100,28 @@ def main():
                 )
             print(f"Végösszeg: {order_details['total']} Ft")
 
+        elif choice == "5":
+            list_orders()
+            try:
+                order_id_text = int(input("Add meg a rendelés azonosítóját: "))
+            except ValueError:
+                print("Az azonosító csak egész szám lehet.")
+                continue
+
+            if order_id_text == "0":
+                continue
+
+            display_menu()
+            new_items = take_order()
+
+            if not new_items:
+                print("Nem adtál meg új tételeket.")
+            elif add_items_to_order(order_id_text, new_items):
+                print("A rendelés frissítése sikerült.")
+            else:
+                print("A rendelés nem található, vagy a megadott tételek érvénytelenek.")
+
+
         elif choice == "0":
                     break
         
@@ -109,3 +131,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+
+

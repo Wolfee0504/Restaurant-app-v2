@@ -151,6 +151,12 @@ def add_items_to_order(order_id: int, new_items: dict) -> bool:
     if not new_items:
         return False
 
+    if any(
+        item_name not in MENU or quantity <= 0
+        for item_name, quantity in new_items.items()
+        ):
+        return False
+
     with sqlite3.connect(DATABASE_PATH) as connection:
         order = connection.execute(
             "SELECT id FROM orders WHERE id = ?",
@@ -172,27 +178,30 @@ def add_items_to_order(order_id: int, new_items: dict) -> bool:
 
             if existing_item is not None:
                 item_row_id, current_quantity = existing_item
+                updated_quantity = current_quantity + new_quantity
                 connection.execute(
                     """
                     UPDATE order_items
                     SET quantity = ?
                     WHERE id = ?
                     """,
-                    (current_quantity + new_quantity, item_row_id),
+                    (updated_quantity, item_row_id),
                 )
-                print(
-                    f"#{order_id} | "
-                    f"{item_name} | "
-                    f"{current_quantity+new_quantity} Ft"
-                        )
+                
             else:
+                updated_quantity = new_quantity
                 connection.execute(
                     """
                     INSERT INTO order_items
                         (order_id, item_name, quantity, unit_price)
                     VALUES (?, ?, ?, ?)
                     """,
-                    (order_id, item_name, new_quantity, MENU[item_name]),
+                    (order_id, item_name, updated_quantity, MENU[item_name]),
                 )
+            print(
+                f"#{order_id} | "
+                f"{item_name} | "
+                f"{updated_quantity} db"
+                    )
 
     return True
