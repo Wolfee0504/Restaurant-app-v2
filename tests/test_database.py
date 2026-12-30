@@ -1,4 +1,7 @@
 import database
+import importlib
+import database
+
 
 
 def test_save_get_list_and_delete_order(tmp_path, monkeypatch):
@@ -27,3 +30,13 @@ def test_save_get_list_and_delete_order(tmp_path, monkeypatch):
     assert database.get_order(order_id) is None
     assert database.list_orders() == []
 
+def test_database_uses_path_from_environment(tmp_path, monkeypatch):
+
+    test_db = tmp_path / "custom_restaurant.db"
+    monkeypatch.setenv("RESTAURANT_DB_PATH", str(test_db))
+
+    importlib.reload(database)
+    database.initialize_database()
+
+    assert database.DATABASE_PATH == test_db
+    assert test_db.exists()
