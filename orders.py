@@ -37,9 +37,16 @@ def calculate_total(order):
     return total
 
 
+def input_positive_integer(prompt: str) -> int:
+    while True:
+        user_input = input(prompt).strip()
 
-
-
-
-
+        try:
+            value = int(user_input)
+        except ValueError:
+            print("Pozitív egész számot adj meg.")
+            continue
+        if value >= 0:
+            return value
+        print("A számnak pozitívnak kell lennie.")
 

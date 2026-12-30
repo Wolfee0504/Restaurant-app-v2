@@ -1,6 +1,6 @@
 
 from menu import MENU
-from orders import take_order, calculate_total
+from orders import take_order, calculate_total, input_positive_integer
 from database import save_order, list_orders, initialize_database, get_order, delete_order, add_items_to_order
 
 
@@ -32,6 +32,7 @@ def main():
         print("2. Rendelések listázása")
         print("3. Rendelés törlése")
         print("4. Rendelés részleteinek megtekintése")
+        print("5. Rendelés módosítása")
         print("0. Kilépés")
 
         choice = input("Válassz: ").strip()
@@ -50,18 +51,13 @@ def main():
 
         elif choice == "3":
             list_orders()
-            order_id_text = input(
+            order_id = input_positive_integer(
                 "Melyik rendelést szeretnéd törölni? (0 = vissza): "
-            ).strip()
-
-            if order_id_text == "0":
+               )
+            if order_id == 0:
                 continue
 
-            if not order_id_text.isdigit():
-                print("Az azonosító egész szám legyen.")
-                continue
-
-            deleted = delete_order(int(order_id_text))
+            deleted = delete_order(int(order_id))
 
             if deleted:
                 print("A rendelés sikeresen törölve.")
@@ -72,17 +68,13 @@ def main():
 
         elif choice == "4":
             list_orders()
-            order_id_text = input(
+            order_id = input_positive_integer(
                             "Melyik rendelést szeretnéd megnézni? (0 = vissza): "
-                        ).strip()
-            if order_id_text == "0":
+                        )
+            if order_id == 0:
                 continue
 
-            if not order_id_text.isdigit():
-                print("Az azonosító egész szám legyen.")
-                continue
-
-            order_details = get_order(int(order_id_text))
+            order_details = get_order(int(order_id))
 
             if order_details is None:
                 print("Nincs ilyen azonosítójú rendelés.")
@@ -102,13 +94,9 @@ def main():
 
         elif choice == "5":
             list_orders()
-            try:
-                order_id_text = int(input("Add meg a rendelés azonosítóját: "))
-            except ValueError:
-                print("Az azonosító csak egész szám lehet.")
-                continue
+            order_id =input_positive_integer("Add meg a rendelés azonosítóját: ")
 
-            if order_id_text == "0":
+            if order_id == 0:
                 continue
 
             display_menu()
@@ -116,7 +104,7 @@ def main():
 
             if not new_items:
                 print("Nem adtál meg új tételeket.")
-            elif add_items_to_order(order_id_text, new_items):
+            elif add_items_to_order(order_id, new_items):
                 print("A rendelés frissítése sikerült.")
             else:
                 print("A rendelés nem található, vagy a megadott tételek érvénytelenek.")
@@ -131,7 +119,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
-
 
