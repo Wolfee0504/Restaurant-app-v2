@@ -73,3 +73,33 @@ def test_add_items_to_existing_order(tmp_path, monkeypatch):
 
     assert items_by_name["pizza"]["quantity"] == 5
     assert items_by_name["hamburger"]["quantity"] == 1
+
+def test_add_items_to_order_rejects_invalid_input(
+    tmp_path, monkeypatch
+):
+    test_db = tmp_path / "test_restaurant.db"
+    monkeypatch.setattr(database, "DATABASE_PATH", test_db)
+
+    database.initialize_database()
+    order_id = database.save_order({"pizza": 2})
+    assert order_id is not None
+
+    invalid_inputs = [
+        {},
+        {"unknown food": 1},
+        {"pizza": 0},
+        {"pizza": -1},
+    ]
+
+    for new_items in invalid_inputs:
+        assert database.add_items_to_order(order_id, new_items) is False
+
+    assert database.add_items_to_order(
+        order_id + 999, {"pizza": 1}
+    ) is False
+
+    saved_order = database.get_order(order_id)
+    assert saved_order is not None
+    assert len(saved_order["items"]) == 1
+    assert saved_order["items"][0]["item_name"] == "pizza"
+    assert saved_order["items"][0]["quantity"] == 2
