@@ -45,3 +45,31 @@ def test_database_uses_path_from_environment(tmp_path, monkeypatch):
 
     assert database.DATABASE_PATH == test_db
     assert test_db.exists()
+
+
+def test_add_items_to_existing_order(tmp_path, monkeypatch):
+    test_db = tmp_path / "test_restaurant.db"
+    monkeypatch.setattr(database, "DATABASE_PATH", test_db)
+
+    database.initialize_database()
+
+    order_id = database.save_order({"pizza": 2})
+    assert order_id is not None
+
+    result = database.add_items_to_order(
+        order_id,
+        {"pizza": 3, "hamburger": 1},
+    )
+
+    assert result is True
+
+    updated_order = database.get_order(order_id)
+    assert updated_order is not None
+
+    items_by_name = {
+        item["item_name"]: item
+        for item in updated_order["items"]
+    }
+
+    assert items_by_name["pizza"]["quantity"] == 5
+    assert items_by_name["hamburger"]["quantity"] == 1
